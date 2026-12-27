@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Native SVG Sorting Studio</title>
+  <style>
+    body { margin: 0; background: #070b14; color: #e2e8f0; font-family: ui-monospace, monospace; display: flex; flex-direction: column; align-items: center; padding: 16px; gap: 12px; }
+    .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; background: #0f172a; padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; }
+    svg { background: #0b1220; border: 1px solid #1e3a5f; border-radius: 10px; max-width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <select id="algo"><option value="quicksort">QuickSort</option><option value="mergesort">MergeSort</option><option value="heapsort">HeapSort</option></select>
+    <input id="scrub" type="range" min="0" max="0" value="0" />
+    <span id="stats">Step 0/0</span>
+    <a href="../../index.html" style="color:#38bdf8">Back</a>
+  </div>
+  <svg id="viz" viewBox="0 0 760 360" width="760" height="360"></svg>
+  <script type="module">
+    import { generateSortTrace } from "./src/sort_engine.js";
+    const sample = [42, 17, 88, 9, 63, 25, 74, 31, 95, 12, 58, 49, 81, 6, 37, 68];
+    const svg = document.getElementById("viz");
+    const algoEl = document.getElementById("algo");
+    const scrubEl = document.getElementById("scrub");
+    const statsEl = document.getElementById("stats");
+    let trace = generateSortTrace(sample, "quicksort");
+    function render(idx) {
+      const st = trace.steps[idx];
+      const w = 720 / st.array.length;
+      svg.innerHTML = st.array.map((v, i) => {
+        const h = (v / 100) * 300;
+        const fill = st.active.includes(i) ? "#f97316" : "#38bdf8";
+        return `<rect x="${20 + i * w + 2}" y="${335 - h}" width="${w - 4}" height="${h}" rx="3" fill="${fill}"/>`;
+      }).join("");
+      statsEl.textContent = `Step ${idx}/${trace.steps.length - 1} | cmp=${st.comparisons} | swaps=${st.swaps}`;
+    }
+    function rebuild() {
+      trace = generateSortTrace(sample, algoEl.value);
+      scrubEl.max = String(trace.steps.length - 1);
+      scrubEl.value = "0";
+      render(0);
+    }
+    algoEl.onchange = rebuild;
+    scrubEl.oninput = () => render(Number(scrubEl.value));
+    rebuild();
+  </script>
+</body>
+</html>

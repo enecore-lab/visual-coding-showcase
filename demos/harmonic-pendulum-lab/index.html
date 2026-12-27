@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Double Pendulum RK4 Lab</title>
+  <style>
+    body { margin: 0; background: #070b14; color: #e2e8f0; font-family: ui-monospace, monospace; display: flex; flex-direction: column; align-items: center; padding: 16px; gap: 12px; }
+    .bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; background: #0f172a; padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; }
+    canvas { background: #0b1220; border: 1px solid #1e3a5f; border-radius: 10px; max-width: 100%; }
+    button { background: #0284c7; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <span>Double Pendulum RK4</span>
+    <span id="energy">E = 0.000 J</span>
+    <label>Damping <input id="damp" type="range" min="0" max="0.2" step="0.01" value="0" /></label>
+    <button id="reset">Reset</button>
+    <a href="../../index.html" style="color:#38bdf8">Back</a>
+  </div>
+  <canvas id="c" width="760" height="480"></canvas>
+  <script type="module">
+    import { stepRK4, computeEnergy } from "./src/pendulum_rk4.js";
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    const energyEl = document.getElementById("energy");
+    const dampEl = document.getElementById("damp");
+    const params = { m1: 1, m2: 1, l1: 1.2, l2: 1.2, g: 9.81, damping: 0 };
+    let state = { th1: 2.1, w1: 0, th2: 1.8, w2: 0 };
+    let trail = [];
+    document.getElementById("reset").onclick = () => { state = { th1: 2.1, w1: 0, th2: 1.8, w2: 0 }; trail = []; };
+    function draw() {
+      params.damping = Number(dampEl.value);
+      for (let i = 0; i < 4; i++) state = stepRK4(state, params, 0.004);
+      const scale = 110, ox = 380, oy = 180;
+      const x1 = ox + params.l1 * scale * Math.sin(state.th1);
+      const y1 = oy + params.l1 * scale * Math.cos(state.th1);
+      const x2 = x1 + params.l2 * scale * Math.sin(state.th2);
+      const y2 = y1 + params.l2 * scale * Math.cos(state.th2);
+      trail.push({ x: x2, y: y2 });
+      if (trail.length > 260) trail.shift();
+      ctx.fillStyle = "#0b1220"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (trail.length > 1) {
+        ctx.strokeStyle = "rgba(56,189,248,0.55)"; ctx.lineWidth = 2; ctx.beginPath();
+        trail.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.fillStyle = "#f472b6"; ctx.beginPath(); ctx.arc(x1, y1, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(x2, y2, 9, 0, Math.PI * 2); ctx.fill();
+      const e = computeEnergy(state, params);
+      energyEl.textContent = `E = ${e.total.toFixed(4)} J (K=${e.kinetic.toFixed(2)}, U=${e.potential.toFixed(2)})`;
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>
